@@ -135,7 +135,7 @@ const resultSelectItems = computed(() =>
 </script>
 
 <template>
-  <div class="flex flex-col p-1 pt-2" style="height: calc(100vh - 60px)">
+  <div class="flex flex-col p-1 pt-2 h-[calc(100dvh-60px)]">
     <div class="flex flex-row grow min-h-0 gap-2">
       <!-- Result list -->
       <aside
@@ -218,6 +218,7 @@ const resultSelectItems = computed(() =>
             <UTooltip text="New backtest">
               <UButton
                 icon="i-mdi-plus"
+                aria-label="New backtest"
                 :variant="view === 'new' ? 'solid' : 'outline'"
                 :disabled="!botStore.activeBot.canRunBacktest"
                 @click="view = 'new'"
@@ -226,6 +227,7 @@ const resultSelectItems = computed(() =>
             <UTooltip v-if="botStore.activeBot.botFeatures.backtestHistory" text="Load from disk">
               <UButton
                 icon="i-mdi-cloud-download"
+                aria-label="Load from disk"
                 color="neutral"
                 variant="outline"
                 :disabled="!botStore.activeBot.canRunBacktest"

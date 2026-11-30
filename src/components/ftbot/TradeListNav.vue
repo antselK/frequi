@@ -29,8 +29,8 @@ const onTradeSelect = (trade: Trade) => {
 const sortedTrades = computed(() => {
   const field: keyof Trade = sortMethod.value === 'profit' ? 'profit_ratio' : 'open_timestamp';
   return sortDescendingOrder.value
-    ? props.trades.slice().sort((a, b) => (b[field] ?? 0) - (a[field] ?? 0))
-    : props.trades.slice().sort((a, b) => (a[field] ?? 0) - (b[field] ?? 0));
+    ? props.trades.toSorted((a, b) => (b[field] ?? 0) - (a[field] ?? 0))
+    : props.trades.toSorted((a, b) => (a[field] ?? 0) - (b[field] ?? 0));
 });
 
 const ordersVisible = ref(sortedTrades.value.map(() => false));
@@ -97,6 +97,8 @@ watch(
             color="neutral"
             @click="ordersVisible[i] = !ordersVisible[i]"
             :icon="ordersVisible[i] ? 'mdi:chevron-down' : 'mdi:chevron-right'"
+            title="Show orders"
+            :aria-expanded="!!ordersVisible[i]"
           />
         </div>
         <Transition>
