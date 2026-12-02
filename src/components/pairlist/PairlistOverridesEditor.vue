@@ -92,9 +92,9 @@ function entryTitle(entry: PairlistOverride): string {
 }
 
 function errorText(err: unknown, action: string): string {
-  const e = err as { response?: { status?: number; data?: { detail?: string } }; message?: string };
-  const status = e?.response?.status;
-  const detail = e?.response?.data?.detail ?? e?.message ?? String(err);
+  const status = isApiError(err) ? err.status : undefined;
+  const detail =
+    (isApiError(err) && err.data?.detail) || (err instanceof Error ? err.message : String(err));
   return `${action} failed${status ? ` · HTTP ${status}` : ''} · ${detail}`;
 }
 

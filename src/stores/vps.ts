@@ -1,5 +1,3 @@
-import axios from 'axios';
-
 import type {
   AuditLogEntry,
   ContainerPairlists,
@@ -42,8 +40,8 @@ export const useVpsStore = defineStore('vpsStore', {
       this.servers = snapshot.vps;
     },
     setError(error: unknown) {
-      if (axios.isAxiosError(error)) {
-        const detail = error.response?.data?.detail;
+      if (isApiError(error)) {
+        const detail = error.data?.detail;
         if (typeof detail === 'string' && detail.trim()) {
           this.lastError = detail;
           return this.lastError;

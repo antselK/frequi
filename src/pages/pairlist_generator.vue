@@ -153,27 +153,14 @@ function formatTs(ts: string | null | undefined): string {
 /**
  * A useful error string.
  *
- * `String(err)` yields "AxiosError: Request failed with status code 404" — no URL,
- * no method, no server detail. Chasing one of those through the whole stack is what
- * prompted this: include what actually failed so the next one is self-diagnosing.
+ * Include what actually failed so the next one is self-diagnosing: an API error's
+ * message names the method, URL and status, and the server's `detail` says why.
  */
 function describeError(err: unknown, action: string): string {
-  const e = err as {
-    response?: { status?: number; data?: { detail?: string } };
-    config?: { method?: string; url?: string };
-    message?: string;
-  };
-  const status = e?.response?.status;
-  const detail = e?.response?.data?.detail;
-  const where = e?.config ? `${(e.config.method ?? '').toUpperCase()} ${e.config.url ?? ''}` : '';
-  return [
-    `${action} failed`,
-    status ? `HTTP ${status}` : null,
-    where || null,
-    detail ?? e?.message ?? String(err),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  if (!isApiError(err)) {
+    return `${action} failed · ${err instanceof Error ? err.message : String(err)}`;
+  }
+  return [`${action} failed`, err.message, err.data?.detail].filter(Boolean).join(' · ');
 }
 
 async function loadAll() {
