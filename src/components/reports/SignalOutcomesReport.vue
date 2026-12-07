@@ -27,6 +27,7 @@ interface MissedChartPoint {
 const SIGNAL_OUTCOME_REASON_LABELS: Record<string, string> = {
   trailing_entry: 'Trailing entry',
   eth_volatility: 'ETH volatility',
+  coin_extreme: 'Coin near 3-day high/low',
   funding_rate: 'Funding rate',
   price_momentum: 'Price momentum',
   slippage: 'Slippage',

@@ -26,6 +26,7 @@ type MissedTradeReasonCode =
   | 'long_disabled'
   | 'time_filter'
   | 'eth_volatility'
+  | 'coin_extreme'
   | 'funding_rate_unfavorable'
   | 'funding_rate_too_high'
   | 'funding_rate_too_low'
@@ -82,6 +83,7 @@ const MISSED_TRADE_REASON_LABELS: Record<MissedTradeReasonCode, string> = {
   long_disabled: 'Long trades disabled',
   time_filter: 'Time filter block',
   eth_volatility: 'ETH volatility block',
+  coin_extreme: 'Coin near 3-day high/low',
   funding_rate_unfavorable: 'Unfavorable funding rate',
   funding_rate_too_high: 'Funding rate too high',
   funding_rate_too_low: 'Funding rate too low',
@@ -180,6 +182,16 @@ function extractDecisionDetails(message: string): string | null {
       return `${timeMatch[1]} ${timeMatch[2]}:XX UTC`;
     }
     return 'Day/time filter window active';
+  }
+
+  if (loweredMessage.includes('coin-extreme guard blocked')) {
+    const ceMatch = message.match(
+      /\b(\d+)d_(high|low)=\S+\s+dist_pct=(-?[\d.]+)\s+tol_pct=([\d.]+)/,
+    );
+    if (ceMatch) {
+      return `${Math.abs(Number(ceMatch[3])).toFixed(2)}% from ${ceMatch[1]}-day ${ceMatch[2]} (limit ${ceMatch[4]}%)`;
+    }
+    return 'Coin too close to its recent high/low';
   }
 
   if (loweredMessage.includes('eth volatility too high')) {
@@ -332,6 +344,12 @@ function classifyMissedTradeReason(message: string): {
     return {
       reasonCode: 'time_filter',
       reason: MISSED_TRADE_REASON_LABELS.time_filter,
+    };
+  }
+  if (loweredMessage.includes('coin-extreme guard blocked')) {
+    return {
+      reasonCode: 'coin_extreme',
+      reason: MISSED_TRADE_REASON_LABELS.coin_extreme,
     };
   }
   if (loweredMessage.includes('eth volatility too high')) {
