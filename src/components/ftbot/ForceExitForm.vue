@@ -18,6 +18,9 @@ const form = ref<HTMLFormElement>();
 const amount = ref<number | undefined>(undefined);
 const price = ref<number | undefined>(undefined);
 const ordertype = ref('limit');
+// A losing exit needs the loss checkbox ticked (see utils/exitLossGuard.ts)
+const lossExit = computed(() => isLossExit(props.trade));
+const lossAcknowledged = ref(false);
 
 const checkFormValidity = () => {
   const valid = form.value?.checkValidity();
@@ -28,6 +31,9 @@ const checkFormValidity = () => {
 async function handleExit() {
   // Exit when the form isn't valid
   if (!checkFormValidity()) {
+    return;
+  }
+  if (lossExit.value && !lossAcknowledged.value) {
     return;
   }
   // call forceentry
@@ -133,13 +139,30 @@ resetForm();
             class="w-full"
           />
         </UFormField>
+
+        <div v-if="lossExit" class="space-y-3">
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="mdi:alert"
+            :description="`${lossExitLine(trade, stakeCurrencyDecimals)}\nExiting now realizes a loss.`"
+            :ui="{ description: 'whitespace-pre-wrap' }"
+          />
+          <UCheckbox v-model="lossAcknowledged" color="error" :label="EXIT_LOSS_CHECKBOX_LABEL" />
+        </div>
       </form>
     </template>
     <template #footer>
       <UButton class="ms-auto" icon="mdi:close" color="neutral" @click="$emit('close', false)"
         >Cancel</UButton
       >
-      <UButton icon="mdi:exit-to-app" @click="handleExit">Exit Position</UButton>
+      <UButton
+        icon="mdi:exit-to-app"
+        :color="lossExit ? 'error' : 'primary'"
+        :disabled="lossExit && !lossAcknowledged"
+        @click="handleExit"
+        >Exit Position</UButton
+      >
     </template>
   </UModal>
 </template>

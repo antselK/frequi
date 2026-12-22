@@ -95,13 +95,21 @@ async function forceExitHandler(item: Trade, ordertype: string | undefined = und
   const message = ordertype
     ? `Really exit trade ${item.trade_id} (Pair ${item.pair}) using a ${ordertype} order?`
     : `Really exit trade ${item.trade_id} (Pair ${item.pair})?`;
+  // A losing exit always asks for a checkbox confirmation, even with confirm dialogs disabled.
+  const lossExit = isLossExit(item);
   if (
-    settingsStore.confirmDialog !== true ||
+    (!lossExit && settingsStore.confirmDialog !== true) ||
     (await confirm({
       title: 'Force exit trade',
       description: 'This action cannot be undone.',
       message,
       confirmText: 'Confirm',
+      ...(lossExit
+        ? {
+            warning: `${lossExitLine(item, botStore.activeBot.stakeCurrencyDecimals)}\nExiting now realizes a loss.`,
+            requireCheckbox: EXIT_LOSS_CHECKBOX_LABEL,
+          }
+        : {}),
     }))
   ) {
     const payload: MultiForceExitPayload = {

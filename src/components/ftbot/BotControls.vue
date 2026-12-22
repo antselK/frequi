@@ -44,10 +44,20 @@ async function handleReloadConfig() {
 }
 
 async function handleForceExit() {
+  const losingTrades = botStore.activeBot.openTrades.filter(isLossExit);
+  const decimals = botStore.activeBot.stakeCurrencyDecimals;
   if (
     await confirm({
       title: 'ForceExit all',
       message: 'Really forceexit ALL trades?',
+      ...(losingTrades.length > 0
+        ? {
+            warning: `${losingTrades.length} trade(s) would close at a loss:\n${losingTrades
+              .map((t) => lossExitLine(t, decimals))
+              .join('\n')}`,
+            requireCheckbox: EXIT_LOSS_CHECKBOX_LABEL,
+          }
+        : {}),
     })
   ) {
     const payload: ForceExitPayload = {
