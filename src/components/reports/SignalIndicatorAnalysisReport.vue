@@ -65,6 +65,19 @@ const signalIndIndicatorOptions = [
 
 const _sigIndDateCols = new Set<string>(['open_date', 'close_date']);
 
+// Price differences: on a cheap coin, neighbouring axis labels differ only in late decimals.
+const _sigIndPriceDeltas = new Set<string>(['bbdelta', 'closedelta', 'tail']);
+
+function _sigIndAxisLabel(key: string, val: number, step: number, decimals: number): string {
+  const needed = _sigIndPriceDeltas.has(key) && step > 0 ? Math.ceil(-Math.log10(step)) + 1 : 0;
+  return val.toFixed(Math.min(10, Math.max(decimals, needed)));
+}
+
+// The DWH stores 10 decimals; trailing zeros are left out.
+function signalIndAllDecimals(val: number): string {
+  return val.toFixed(10).replace(/\.?0+$/, '');
+}
+
 const signalIndItems = computed<DwhSignalIndicatorTradeRow[]>(() => {
   let rows = (signalIndData.value?.items ?? []).filter((r) => isBotActive(r.bot_id));
   const mf = signalIndMatchFilter.value;
@@ -179,7 +192,11 @@ const signalIndChartXTicks = computed(() => {
   return Array.from({ length: ticks + 1 }, (_, i) => {
     const val = min + (i / ticks) * range;
     const x = leftPad + ((val - min) / range) * plotWidth;
-    return { x, label: val.toFixed(val >= 10 ? 1 : val >= 1 ? 2 : 4) };
+    const decimals = val >= 10 ? 1 : val >= 1 ? 2 : 4;
+    return {
+      x,
+      label: _sigIndAxisLabel(signalIndChartIndicator.value, val, range / ticks, decimals),
+    };
   });
 });
 
@@ -328,7 +345,7 @@ function _buildSigIndHistograms(
     // All 9 bin boundaries so the user can read exact ranges; stagger odd/even to avoid overlap
     const svgXLabels = Array.from({ length: _SIG_BINS + 1 }, (_, i) => ({
       x: _SIG_SVG.x0 + i * _SIG_SVG.slotW,
-      val: (mn + (i / _SIG_BINS) * (mx - mn)).toFixed(fmtDec),
+      val: _sigIndAxisLabel(key, mn + (i / _SIG_BINS) * (mx - mn), (mx - mn) / _SIG_BINS, fmtDec),
       stagger: i % 2 !== 0,
     }));
     return [
@@ -1083,13 +1100,13 @@ onMounted(() => {
               </td>
               <td class="py-2 pe-3 font-mono text-xs">{{ row.bb_pos ?? '-' }}</td>
               <td class="py-2 pe-3 text-right font-mono text-xs">
-                {{ row.bbdelta !== null ? row.bbdelta.toFixed(4) : '-' }}
+                {{ row.bbdelta !== null ? signalIndAllDecimals(row.bbdelta) : '-' }}
               </td>
               <td class="py-2 pe-3 text-right font-mono text-xs">
-                {{ row.closedelta !== null ? row.closedelta.toFixed(4) : '-' }}
+                {{ row.closedelta !== null ? signalIndAllDecimals(row.closedelta) : '-' }}
               </td>
               <td class="py-2 pe-3 text-right font-mono text-xs">
-                {{ row.tail !== null ? row.tail.toFixed(4) : '-' }}
+                {{ row.tail !== null ? signalIndAllDecimals(row.tail) : '-' }}
               </td>
               <td class="py-2 pe-3 text-right font-mono text-xs">
                 {{ row.volume !== null ? row.volume.toFixed(0) : '-' }}
