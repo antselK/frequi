@@ -52,9 +52,9 @@ const signalIndIndicatorOptions = [
   { label: 'Chop', value: 'chop' },
   { label: 'ADX', value: 'adx' },
   { label: 'ADX 1h', value: 'adx_1h' },
-  { label: 'BB Delta', value: 'bbdelta' },
-  { label: 'Close Delta', value: 'closedelta' },
-  { label: 'Tail', value: 'tail' },
+  { label: 'BB Delta %', value: 'bbdelta_pct' },
+  { label: 'Close Delta %', value: 'closedelta_pct' },
+  { label: 'Tail %', value: 'tail_pct' },
   { label: 'Volume', value: 'volume' },
   { label: 'Fisher', value: 'fisher' },
   { label: 'Regime', value: 'regime_score' },
@@ -65,17 +65,11 @@ const signalIndIndicatorOptions = [
 
 const _sigIndDateCols = new Set<string>(['open_date', 'close_date']);
 
-// Price differences: on a cheap coin, neighbouring axis labels differ only in late decimals.
-const _sigIndPriceDeltas = new Set<string>(['bbdelta', 'closedelta', 'tail']);
-
-function _sigIndAxisLabel(key: string, val: number, step: number, decimals: number): string {
-  const needed = _sigIndPriceDeltas.has(key) && step > 0 ? Math.ceil(-Math.log10(step)) + 1 : 0;
-  return val.toFixed(Math.min(10, Math.max(decimals, needed)));
-}
-
-// The DWH stores 10 decimals; trailing zeros are left out.
-function signalIndAllDecimals(val: number): string {
-  return val.toFixed(10).replace(/\.?0+$/, '');
+// Tooltip of a "% of price" cell: the logged price difference, all 10 stored decimals.
+function signalIndPriceTitle(val: number | null, pct: number | null): string | undefined {
+  if (val === null) return undefined;
+  const price = `${val.toFixed(10).replace(/\.?0+$/, '')} in price`;
+  return pct === null ? `${price}; no exact % available` : price;
 }
 
 const signalIndItems = computed<DwhSignalIndicatorTradeRow[]>(() => {
@@ -192,11 +186,7 @@ const signalIndChartXTicks = computed(() => {
   return Array.from({ length: ticks + 1 }, (_, i) => {
     const val = min + (i / ticks) * range;
     const x = leftPad + ((val - min) / range) * plotWidth;
-    const decimals = val >= 10 ? 1 : val >= 1 ? 2 : 4;
-    return {
-      x,
-      label: _sigIndAxisLabel(signalIndChartIndicator.value, val, range / ticks, decimals),
-    };
+    return { x, label: val.toFixed(val >= 10 ? 1 : val >= 1 ? 2 : 4) };
   });
 });
 
@@ -291,9 +281,9 @@ const _sigIndAnalyticsKeys: Array<{
   { key: 'chop', label: 'Chop', decimals: 1 },
   { key: 'adx', label: 'ADX', decimals: 1 },
   { key: 'adx_1h', label: 'ADX 1h', decimals: 1 },
-  { key: 'bbdelta', label: 'BB Delta', decimals: 4 },
-  { key: 'closedelta', label: 'Close Delta', decimals: 4 },
-  { key: 'tail', label: 'Tail', decimals: 4 },
+  { key: 'bbdelta_pct', label: 'BB Delta %', decimals: 2 },
+  { key: 'closedelta_pct', label: 'Close Delta %', decimals: 2 },
+  { key: 'tail_pct', label: 'Tail %', decimals: 2 },
   { key: 'volume', label: 'Volume', decimals: 0 },
   { key: 'fisher', label: 'Fisher', decimals: 4 },
   { key: 'regime_score', label: 'Regime', decimals: 1 },
@@ -345,7 +335,7 @@ function _buildSigIndHistograms(
     // All 9 bin boundaries so the user can read exact ranges; stagger odd/even to avoid overlap
     const svgXLabels = Array.from({ length: _SIG_BINS + 1 }, (_, i) => ({
       x: _SIG_SVG.x0 + i * _SIG_SVG.slotW,
-      val: _sigIndAxisLabel(key, mn + (i / _SIG_BINS) * (mx - mn), (mx - mn) / _SIG_BINS, fmtDec),
+      val: (mn + (i / _SIG_BINS) * (mx - mn)).toFixed(fmtDec),
       stagger: i % 2 !== 0,
     }));
     return [
@@ -915,24 +905,24 @@ onMounted(() => {
               <th class="py-2 pe-3">BB</th>
               <th
                 class="py-2 pe-3 cursor-pointer select-none whitespace-nowrap"
-                :class="signalIndSortCol === 'bbdelta' ? 'text-primary-400' : ''"
-                @click="toggleSignalIndSort('bbdelta')"
+                :class="signalIndSortCol === 'bbdelta_pct' ? 'text-primary-400' : ''"
+                @click="toggleSignalIndSort('bbdelta_pct')"
               >
-                BBΔ{{ signalIndSortArrow('bbdelta') }}
+                BBΔ %{{ signalIndSortArrow('bbdelta_pct') }}
               </th>
               <th
                 class="py-2 pe-3 cursor-pointer select-none whitespace-nowrap"
-                :class="signalIndSortCol === 'closedelta' ? 'text-primary-400' : ''"
-                @click="toggleSignalIndSort('closedelta')"
+                :class="signalIndSortCol === 'closedelta_pct' ? 'text-primary-400' : ''"
+                @click="toggleSignalIndSort('closedelta_pct')"
               >
-                CloseΔ{{ signalIndSortArrow('closedelta') }}
+                CloseΔ %{{ signalIndSortArrow('closedelta_pct') }}
               </th>
               <th
                 class="py-2 pe-3 cursor-pointer select-none whitespace-nowrap"
-                :class="signalIndSortCol === 'tail' ? 'text-primary-400' : ''"
-                @click="toggleSignalIndSort('tail')"
+                :class="signalIndSortCol === 'tail_pct' ? 'text-primary-400' : ''"
+                @click="toggleSignalIndSort('tail_pct')"
               >
-                Tail{{ signalIndSortArrow('tail') }}
+                Tail %{{ signalIndSortArrow('tail_pct') }}
               </th>
               <th
                 class="py-2 pe-3 cursor-pointer select-none whitespace-nowrap"
@@ -1099,14 +1089,23 @@ onMounted(() => {
                 {{ row.adx_1h !== null ? row.adx_1h.toFixed(1) : '-' }}
               </td>
               <td class="py-2 pe-3 font-mono text-xs">{{ row.bb_pos ?? '-' }}</td>
-              <td class="py-2 pe-3 text-right font-mono text-xs">
-                {{ row.bbdelta !== null ? signalIndAllDecimals(row.bbdelta) : '-' }}
+              <td
+                class="py-2 pe-3 text-right font-mono text-xs"
+                :title="signalIndPriceTitle(row.bbdelta, row.bbdelta_pct)"
+              >
+                {{ row.bbdelta_pct !== null ? row.bbdelta_pct.toFixed(2) : '-' }}
               </td>
-              <td class="py-2 pe-3 text-right font-mono text-xs">
-                {{ row.closedelta !== null ? signalIndAllDecimals(row.closedelta) : '-' }}
+              <td
+                class="py-2 pe-3 text-right font-mono text-xs"
+                :title="signalIndPriceTitle(row.closedelta, row.closedelta_pct)"
+              >
+                {{ row.closedelta_pct !== null ? row.closedelta_pct.toFixed(2) : '-' }}
               </td>
-              <td class="py-2 pe-3 text-right font-mono text-xs">
-                {{ row.tail !== null ? signalIndAllDecimals(row.tail) : '-' }}
+              <td
+                class="py-2 pe-3 text-right font-mono text-xs"
+                :title="signalIndPriceTitle(row.tail, row.tail_pct)"
+              >
+                {{ row.tail_pct !== null ? row.tail_pct.toFixed(2) : '-' }}
               </td>
               <td class="py-2 pe-3 text-right font-mono text-xs">
                 {{ row.volume !== null ? row.volume.toFixed(0) : '-' }}

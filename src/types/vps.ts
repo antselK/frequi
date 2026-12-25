@@ -606,6 +606,9 @@ export interface DwhSignalIndicatorTradeRow {
   bbdelta: number | null;
   closedelta: number | null;
   tail: number | null;
+  bbdelta_pct: number | null;
+  closedelta_pct: number | null;
+  tail_pct: number | null;
   volume: number | null;
   fisher: number | null;
   regime_score: number | null;
